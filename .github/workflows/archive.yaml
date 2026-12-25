@@ -1,0 +1,21 @@
+name: Archive the Firefox that OpenWPM pins
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          line=$(curl -sSfL https://raw.githubusercontent.com/openwpm/OpenWPM/master/scripts/install-firefox.sh | grep -E "^TAG='[0-9a-f]{40}' # FIREFOX_[0-9_]+_RELEASE$")
+          rev=$(cut -d"'" -f2 <<<"$line")
+          version=$(sed -E 's/.*FIREFOX_([0-9_]+)_RELEASE$/\1/; s/_/./g' <<<"$line")
+          ./archive.sh "$version" "$rev"
